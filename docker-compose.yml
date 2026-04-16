@@ -1,0 +1,105 @@
+version: "3.9"
+
+services:
+  module_signal:
+    build:
+      context: .
+      dockerfile: module_signal/Dockerfile
+    container_name: module_signal
+    environment:
+      - PUB_URL=tcp://*:5555
+      - API_KEY=${API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+      - URL_MONGODB=${URL_MONGODB}
+      - DB_NAME_MONGODB=${DB_NAME_MONGODB}
+      - COLLECT_SIGNAL_MONGODB=${COLLECT_SIGNAL_MONGODB}
+      # - PYTHONUNBUFFERED=1
+    volumes:
+      - shared_data:/app/shared_data
+    restart: always
+
+  module_order:
+    build:
+      context: .
+      dockerfile: module_order/Dockerfile
+    container_name: module_order
+    depends_on:
+      - module_signal
+    environment:
+      - SUB_URL=tcp://module_signal:5555
+      - PUB_URL=tcp://*:5556
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - API_KEY=${API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+    # ports:
+      # - "5556:5556"
+    volumes:
+      - shared_data:/app/shared_data
+    restart: always
+
+  # # module_profit:
+  # #   build:
+  # #     context: .
+  # #     dockerfile: module_profit/Dockerfile
+  # #   container_name: module_profit
+  # #   depends_on:
+  # #     - module_order
+  # #   environment:
+  # #     - SUB_URL=tcp://module_order:5556
+  # #     - PUB_URL=tcp://*:5557
+  # #     - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+  # #     - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+  # #     - API_KEY=${API_KEY}
+  # #     - SECRET_KEY=${SECRET_KEY}
+  # #   restart: always
+
+  # module_close:
+  #   build:
+  #     context: .
+  #     dockerfile: module_close/Dockerfile
+  #   container_name: module_close
+  #   depends_on:
+  #     - module_order
+  #   environment:
+  #     - SUB_URL=tcp://module_order:5556
+  #     - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+  #     - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+  #     - API_KEY=${API_KEY}
+  #     - SECRET_KEY=${SECRET_KEY}
+  #   volumes:
+  #     - shared_data:/app/shared_data
+  #   restart: always
+
+  # dashboard:
+  #   build:
+  #     context: .
+  #     dockerfile: dashboard/Dockerfile
+  #   container_name: dashboard
+  #   environment:
+  #     - API_KEY=${API_KEY}
+  #     - SECRET_KEY=${SECRET_KEY}
+  #     - URL_MONGODB=${URL_MONGODB}
+  #     - DB_NAME_MONGODB=${DB_NAME_MONGODB}
+  #     - COLLECT_SIGNAL_MONGODB=${COLLECT_SIGNAL_MONGODB}
+  #   ports:
+  #     - "8501:8501"
+  #   volumes:
+  #     - shared_data:/app/shared_data
+  #   restart: always
+
+  # monitor_agent:
+  #   build:
+  #     context: .
+  #     dockerfile: monitor_agent/Dockerfile
+  #   container_name: monitor_agent
+  #   environment:
+  #     - ALERT_TELEGRAM_TOKEN=${ALERT_TELEGRAM_TOKEN}
+  #     - ALERT_TELEGRAM_CHAT_ID=${ALERT_TELEGRAM_CHAT_ID}
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #   restart: always
+
+#folder log common
+volumes:
+  shared_data:
