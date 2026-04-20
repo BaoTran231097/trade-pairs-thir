@@ -154,7 +154,7 @@ def place_post_only_limit(
     qty: float,
     side: str,
     reduce_only: bool = False,
-    max_retries: int = 35,
+    max_retries: int = 50,
 ):
     """
     Đặt POST-ONLY LIMIT (GTX)
@@ -408,12 +408,16 @@ class MarketMakerOrder:
         print(f"PnL = {pnl:.4f} USDT")
         self.print_status()
 
-        if pnl >= self.threshold_usd:
-            print(">>> PROFIT TAKE → closing both")
-            self.close_both()
-            return pnl
-        return False
-   
+        # if pnl >= self.threshold_usd:
+        #     print(">>> PROFIT TAKE → closing both")
+        #     self.close_both()
+        #     return pnl
+        # return False
+      
+        print(">>> PROFIT TAKE → closing both")
+        self.close_both()
+        return pnl
+
     def run_open(self):
         pnl = self.pnl()
         print(f"PnL = {pnl:.4f} USDT")

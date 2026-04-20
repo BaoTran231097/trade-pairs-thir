@@ -34,7 +34,7 @@ KLINE_INTERVAL = "3m"
 LIMIT = 120
 Z_WINDOW = 120
 Z_ENTRY = 0.5
-NOTIONAL_USDC =10000
+NOTIONAL_USDC =2500
 
 class MultiTokenManager:
     def __init__(self):

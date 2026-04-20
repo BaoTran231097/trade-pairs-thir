@@ -1,0 +1,131 @@
+import time
+import docker
+import requests
+import re
+from datetime import datetime
+import os
+import time
+
+# ==========================
+# CONFIG
+# ==========================
+
+CHECK_INTERVAL = 10            # giây giữa mỗi vòng kiểm tra
+RESTART_ALERT_THRESHOLD = 3    # số lần restart vượt mức sẽ cảnh báo
+LAST_LOG_TS = {}
+
+TELEGRAM_TOKEN = os.getenv("ALERT_TELEGRAM_TOKEN")
+TELEGRAM_CHAT_ID = os.getenv("ALERT_TELEGRAM_CHAT_ID")
+
+# Từ khóa cần tìm trong log
+ERROR_KEYWORDS = [
+    "error",
+    "failed",
+    "exception",
+    "panic",
+    "traceback",
+    "fatal"
+]
+
+# ==========================
+# Functions
+# ==========================
+
+def telegram_alert(message: str):
+    url = (
+        f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+        f"?chat_id={TELEGRAM_CHAT_ID}&text={message}"
+    )
+    try:
+        requests.get(url)
+    except Exception:
+        pass
+
+
+def format_timestamp():
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def check_container_status(container):
+    """Check container stopped or restarting"""
+    
+    status = container.status.lower()
+
+    if status not in ["running"]:
+        telegram_alert(
+            f"⚠️ DOCKER ALERT\n"
+            f"Container: {container.name}\n"
+            f"Status: {container.status}\n"
+            f"Time: {format_timestamp()}"
+        )
+        return
+
+
+def check_restart_counts(container):
+    """Alert khi container restart nhiều lần"""
+
+    if container.attrs["RestartCount"] >= RESTART_ALERT_THRESHOLD:
+        telegram_alert(
+            f"🔥 RESTART WARNING\n"
+            f"Container: {container.name}\n"
+            f"RestartCount: {container.attrs['RestartCount']}\n"
+            f"Time: {format_timestamp()}"
+        )
+
+
+def check_logs(container):
+    """Scan logs container tìm lỗi (chỉ log mới)"""
+
+    try:
+        now = int(time.time())
+
+        last_ts = LAST_LOG_TS.get(container.id, now)
+
+        logs = container.logs(
+            since=last_ts,
+            stdout=True,
+            stderr=True
+        ).decode("utf-8").lower()
+
+        LAST_LOG_TS[container.id] = now
+
+    except Exception:
+        return
+
+    if not logs.strip():
+        return
+
+    for keyword in ERROR_KEYWORDS:
+        if re.search(keyword, logs):
+            telegram_alert(
+                f"❌ ERROR LOG DETECTED\n"
+                f"Container: {container.name}\n"
+                f"Keyword: {keyword}\n"
+                f"Time: {format_timestamp()}\n"
+                f"Last Logs:\n{logs[-300:]}"
+            )
+            return
+
+
+
+def monitor_loop():
+    client = docker.from_env()
+    telegram_alert("🚀 monitor_agent started successfully!")
+
+    while True:
+        try:
+            containers = client.containers.list(all=True)
+
+            for container in containers:
+                check_container_status(container)
+                check_restart_counts(container)
+                check_logs(container)
+
+        except Exception as e:
+            telegram_alert(f"MONITOR EXCEPTION: {str(e)}")
+
+        time.sleep(CHECK_INTERVAL)
+
+
+if __name__ == "__main__":
+    monitor_loop()

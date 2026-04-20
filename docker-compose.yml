@@ -88,17 +88,17 @@ services:
   #     - shared_data:/app/shared_data
   #   restart: always
 
-  # monitor_agent:
-  #   build:
-  #     context: .
-  #     dockerfile: monitor_agent/Dockerfile
-  #   container_name: monitor_agent
-  #   environment:
-  #     - ALERT_TELEGRAM_TOKEN=${ALERT_TELEGRAM_TOKEN}
-  #     - ALERT_TELEGRAM_CHAT_ID=${ALERT_TELEGRAM_CHAT_ID}
-  #   volumes:
-  #     - /var/run/docker.sock:/var/run/docker.sock
-  #   restart: always
+  monitor_agent:
+    build:
+      context: .
+      dockerfile: monitor_agent/Dockerfile
+    container_name: monitor_agent
+    environment:
+      - ALERT_TELEGRAM_TOKEN=${ALERT_TELEGRAM_TOKEN}
+      - ALERT_TELEGRAM_CHAT_ID=${ALERT_TELEGRAM_CHAT_ID}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: always
 
 #folder log common
 volumes:
