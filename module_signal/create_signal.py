@@ -1,5 +1,4 @@
 from common.helper_zeromq import ZMQMessenger
-from common.helper_telegram import send_message
 from common.helper_jsonl import write_jsonl
 from common.helper_mongodb import MongoDBHandler
 from common.custom_encoder import clean_dict
@@ -85,9 +84,6 @@ class MultiTokenManager:
                     # 1. Append vào deque (tự động đẩy nến cũ nhất ra)
                     self.data_store[symbol].append(new_candle)
                     
-                    # # 2. Sau khi nạp xong mới gọi hàm dùng data
-                    # await self.on_candle_closed(symbol)
-                    
                     # đánh dấu symbol đã đóng nến này
                     self.latest_closed[symbol] = ts
 
@@ -96,64 +92,10 @@ class MultiTokenManager:
     async def try_process(self, ts):
         # Kiểm tra tất cả symbol đã có cùng timestamp chưa
         if all(self.latest_closed.get(s) == ts for s in SYMBOLS):
+            print("✅ Successful Data Websocket")
             await self.on_all_candles_closed(ts)
         else:
-            send_message(f"❌")
-
-    # def format_signal(self, row):
-
-    #     hedge_qty = AMOUNT / row["close_btcusdc"]
-    #     base_qty = AMOUNT / row["close_ethusdc"]
-
-    #     if row["spread_z"] < 0:
-    #         base_side = "BUY"
-    #         hedge_side = "SELL"
-    #     else:
-    #         base_side = "SELL"
-    #         hedge_side = "BUY"
-
-    #     # ====================================
-    #     # 🔥 DYNAMIC BETA (ROLLING RETURNS)
-    #     # ====================================
-    #     window_df = df.iloc[max(0, i-Z_WINDOW):i]
-
-    #     if len(window_df) < 20:
-    #         continue
-
-    #     cov = window_df["ret_eth"].cov(window_df["ret_btc"])
-    #     var = window_df["ret_btc"].var()
-
-    #     beta = cov / var if var != 0 else 1.0
-
-    #     if np.isnan(beta) or np.isinf(beta):
-    #         beta = 1.0
-
-    #     # optional safety clip
-    #     beta = np.clip(beta, 0.2, 3.0)
-
-    #     # ====================================
-    #     # POSITION SIZE
-    #     # ====================================
-    #     eth_qty = notional_usdc / eth_price
-
-    #     btc_notional = notional_usdc * abs(beta)
-    #     btc_qty = btc_notional / btc_price
-
-    #     return {
-    #         "base_symbol": "ETHUSDC",
-    #         "hedge_symbol": "BTCUSDC",
-    #         "base_qty": round(base_qty, 4),
-    #         "hedge_qty": round(hedge_qty, 4),
-    #         "ratio": ratio,
-    #         "spread_std": row["spread_std"],
-    #         "z_score": row["spread_z"],
-    #         "datetime": str(row["open_time"]),
-    #         "base_side": base_side,
-    #         "hedge_side": hedge_side,
-    #         "price_base": row["close_ethusdc"],
-    #         "price_hedge": row["close_btcusdc"],
-    #         "entry_signal": row["entry_signal"]
-    #     }
+            print("❌ Missing Data Websocket")
 
     def calc_notional(self, row):
 
@@ -326,53 +268,3 @@ if __name__ == "__main__":
         asyncio.run(manager.start())
     except KeyboardInterrupt:
         print("\nBot đã dừng.")
-
-# {'open_time': Timestamp('2026-04-14 21:39:00'), 'close_ethusdc': 2369.74, 'close_btcusdc': 75313.5, 'ethbtc': 0.031444, 'ratio': 0.03146500959323362, 'spread': 0.0006679359332011359, 'spread_bps': 6.679359332011359, 'ret_eth': -0.004635319604322952, 'ret_btc': -0.0017219791355849168, 'spread_mean': 0.0005431043609756103, 'spread_std': 0.00020684336539237, 'spread_z': 0.6035077411776165, 'entry_signal': -1}
-
-# while True:
-#     try:
-#         time_now = {"datetime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "status": False}
-        
-#         result_message = mm_ARB.open_positions()
-#         result_signal = result_message.get("signal")
-#         if result_signal['status']:
-#             try:
-#                 print(f"DEBUG {result_message}")
-#                 result_message_str = json.dumps(result_message, cls=NumpyEncoder)
-#                 mq_PUB.send(result_message_str)
-
-#                 # append vào mongoDB
-#                 mongo_doc = deepcopy(result_message)
-#                 if isinstance(mongo_doc, str):
-#                     mongo_doc = json.loads(mongo_doc)
-#                 # Trước khi chèn vào Mongo:
-#                 mongo_doc = clean_dict(mongo_doc)
-#                 new_id = signal_insight_mongoDB.insert_one(mongo_doc)  
-                
-#                 # append vào file
-#                 write_jsonl(path=LOG_FILE, type="a", data=result_message_str)
-#                 # write vào file
-#                 write_jsonl(path=HEARTBEAT_FILE, type="w", data=time_now)
-#                 time.sleep(60*3)
-#             except Exception as e:
-#                 print("ERROR:", e, flush=True)
-        
-#         else:
-#             try:
-#                 # append vào mongoDB
-#                 mongo_doc = deepcopy(result_message)
-#                 if isinstance(mongo_doc, str):
-#                     mongo_doc = json.loads(mongo_doc)
-#                 # Trước khi chèn vào Mongo:
-#                 mongo_doc = clean_dict(mongo_doc)
-#                 new_id = signal_timeseries_mongoDB.insert_one(mongo_doc)  
-#             except Exception as e:
-#                 print("ERROR:", e, flush=True)
-
-#         # write vào file
-#         write_jsonl(path=HEARTBEAT_FILE, type="w", data=time_now)
-#         time.sleep(10)
-
-
-#     except Exception as e:
-#         print("ERROR:", e, flush=True)
