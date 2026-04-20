@@ -16,8 +16,7 @@ mq_SUB = ZMQMessenger(mode=ZMQMessenger.RECEIVER, address=sub_url, topic='signal
 
 
 os.makedirs("shared_data", exist_ok=True)
-if not os.path.exists(ORDER_FILE):
-    write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
+write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
 
 def normalize_trade_key(signal):
     """
@@ -67,23 +66,23 @@ while True:
 
             position = read_jsonl_first(path=ORDER_FILE)
             # have position
-            if position != {}:
+            # if position != {}:
                 
-                exit_by_sign_flip = row["entry_z"] * position["entry_z"] < 0
-                exit_by_mean = abs(row["entry_z"]) < EXIT_Z
+            #     exit_by_sign_flip = row["entry_z"] * position["entry_z"] < 0
+            #     exit_by_mean = abs(row["entry_z"]) < EXIT_Z
 
-                if exit_by_sign_flip or exit_by_mean: # or i - position["entry_idx"] >15:
-                    action="CLOSE"
-                    print("Profit received upon closing the position")
-                    mm = MarketMakerOrder(threshold_usd=None, data_open={})
-                    result_pnl = mm.run_close()
-                    if result_pnl:
-                        write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
-                        send_message(f"✅ PROFIT FILLED: PnL = {result_pnl:.4f} USDC")
-                    else:
-                        continue
+            #     if exit_by_sign_flip or exit_by_mean: # or i - position["entry_idx"] >15:
+            #         action="CLOSE"
+            #         print("Profit received upon closing the position")
+            #         mm = MarketMakerOrder(threshold_usd=None, data_open={})
+            #         result_pnl = mm.run_close()
+            #         if result_pnl:
+            #             write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
+            #             send_message(f"✅ PROFIT FILLED: PnL = {result_pnl:.4f} USDC")
+            #         else:
+            #             continue
 
-            elif position == {} and row["side"] != "None":
+            if position == {} and row["side"] != "None":
 
                 try:
                     action="OPEN"
@@ -92,7 +91,9 @@ while True:
                     result = mm.run_open()
                     if result:
                         # PUB to profit
-                        send_message(f"✅ ORDER FILLED - TYPE: {action}: {order_result}")
+                        # mq_PUB.send(order_result) 
+                        # Noti telegram
+                        send_message(f"🔄 ORDER FILLED - TYPE: {action}: {order_result}")
                         # write vào file
                         write_jsonl(path=ORDER_FILE, type="w", data=row)
                     else:

@@ -38,38 +38,38 @@ services:
       - shared_data:/app/shared_data
     restart: always
 
-  # # module_profit:
-  # #   build:
-  # #     context: .
-  # #     dockerfile: module_profit/Dockerfile
-  # #   container_name: module_profit
-  # #   depends_on:
-  # #     - module_order
-  # #   environment:
-  # #     - SUB_URL=tcp://module_order:5556
-  # #     - PUB_URL=tcp://*:5557
-  # #     - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
-  # #     - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
-  # #     - API_KEY=${API_KEY}
-  # #     - SECRET_KEY=${SECRET_KEY}
-  # #   restart: always
+  module_profit:
+    build:
+      context: .
+      dockerfile: module_profit/Dockerfile
+    container_name: module_profit
+    depends_on:
+      - module_order
+    environment:
+      - SUB_URL=tcp://module_order:5556
+      - PUB_URL=tcp://*:5557
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - API_KEY=${API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+    restart: always
 
-  # module_close:
-  #   build:
-  #     context: .
-  #     dockerfile: module_close/Dockerfile
-  #   container_name: module_close
-  #   depends_on:
-  #     - module_order
-  #   environment:
-  #     - SUB_URL=tcp://module_order:5556
-  #     - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
-  #     - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
-  #     - API_KEY=${API_KEY}
-  #     - SECRET_KEY=${SECRET_KEY}
-  #   volumes:
-  #     - shared_data:/app/shared_data
-  #   restart: always
+  module_close:
+    build:
+      context: .
+      dockerfile: module_close/Dockerfile
+    container_name: module_close
+    depends_on:
+      - module_order
+    environment:
+      - SUB_URL=tcp://module_order:5556
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - API_KEY=${API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+    volumes:
+      - shared_data:/app/shared_data
+    restart: always
 
   # dashboard:
   #   build:

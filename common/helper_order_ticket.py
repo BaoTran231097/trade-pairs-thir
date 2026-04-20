@@ -408,15 +408,12 @@ class MarketMakerOrder:
         print(f"PnL = {pnl:.4f} USDT")
         self.print_status()
 
-        # if pnl >= self.threshold_usd:
-        #     print(">>> PROFIT TAKE → closing both")
-        #     self.close_both()
-        #     return pnl
-        # return False
-      
-        print(">>> PROFIT TAKE → closing both")
-        self.close_both()
-        return pnl
+        if pnl >= self.threshold_usd:
+            print(">>> PROFIT TAKE → closing both")
+            self.close_both()
+            return pnl
+        return False
+
 
     def run_open(self):
         pnl = self.pnl()
