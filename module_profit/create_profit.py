@@ -27,15 +27,50 @@ mq_PUB = ZMQMessenger(mode=ZMQMessenger.SENDER, address=pub_url, topic='profit_d
 #         print("ERROR:", e, flush=True)
 
 
+# async def run():
+#     monitor = FutureProfitMonitor()
+
+#     async for profit_ok in monitor.monitor():
+#         if profit_ok:
+#             mq_PUB.send({"status": "CLOSE ORDER"})
+#             send_message("⏳ PROFIT REACHED → CLOSE ORDER")
+
+#             await asyncio.sleep(60)  # ⏸️ chờ 1 phút
+
+# if __name__ == "__main__":
+#     asyncio.run(run())
+
+
+import asyncio
+
+async def handle_profit():
+    mq_PUB.send({"status": "CLOSE ORDER"})
+    send_message("⏳ PROFIT REACHED → CLOSE ORDER")
+
+    # cooldown 60s nhưng KHÔNG block monitor
+    await asyncio.sleep(30)
+
+
 async def run():
     monitor = FutureProfitMonitor()
 
-    async for profit_ok in monitor.monitor():
-        if profit_ok:
-            mq_PUB.send({"status": "CLOSE ORDER"})
-            send_message("⏳ PROFIT REACHED → CLOSE ORDER")
+    cooldown = False  # tránh spam lệnh
 
-            await asyncio.sleep(60)  # ⏸️ chờ 1 phút
+    async for profit_ok in monitor.monitor():
+        if profit_ok and not cooldown:
+            cooldown = True
+
+            # chạy task riêng → không block websocket
+            asyncio.create_task(handle_profit())
+
+            # reset cooldown sau 60s
+            async def reset_cd():
+                nonlocal cooldown
+                await asyncio.sleep(30)
+                cooldown = False
+
+            asyncio.create_task(reset_cd())
+
 
 if __name__ == "__main__":
     asyncio.run(run())

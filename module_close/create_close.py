@@ -18,9 +18,10 @@ while True:
         if isinstance(profit, dict):
             print("Profit received upon closing the position: ", profit)
             try:
-                mm = MarketMakerOrder(threshold_usd=3, data_open={})
+                mm = MarketMakerOrder(threshold_usd=1, data_open={})
                 result_pnl = mm.run_close()
                 if result_pnl:
+                    time.sleep(30)
                     write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
                     # PUB to profit
                     send_message(f"✅ PROFIT FILLED: PnL = {result_pnl:.4f} USDC")
@@ -28,7 +29,7 @@ while True:
                 else:
                     # PUB to profit
                     # send_message(f"⚠️ ORDER REJECTED: PnL = {result_pnl}")
-                    print(f"⚠️ ORDER REJECTED: PnL = {result_pnl}")
+                    send_message(f"⚠️ ORDER REJECTED: PnL = {result_pnl}")
 
             except Exception as e:
                 print("ERROR:", e, flush=True)

@@ -95,12 +95,12 @@ class FutureProfitMonitor():
                 self.prices[symbol] = price
 
                 # Kiểm tra tổng PNL sau mỗi lần nhận giá
-                if self.calc_total_pnl() >= 5:
+                if self.calc_total_pnl() > 3:
                     yield True   # 🔥 EMIT EVENT
 
                 # Cập nhật lại vị thế mỗi 30s
                 now = time.time()
-                if now - last_update > 30:
+                if now - last_update > 25:
                     self.fetch_open_positions()
                     last_update = now
 

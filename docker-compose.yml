@@ -60,9 +60,9 @@ services:
       dockerfile: module_close/Dockerfile
     container_name: module_close
     depends_on:
-      - module_order
+      - module_profit
     environment:
-      - SUB_URL=tcp://module_order:5556
+      - SUB_URL=tcp://module_profit:5557
       - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
       - API_KEY=${API_KEY}

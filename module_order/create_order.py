@@ -15,8 +15,8 @@ mq_PUB = ZMQMessenger(mode=ZMQMessenger.SENDER, address=pub_url, topic='profit_d
 mq_SUB = ZMQMessenger(mode=ZMQMessenger.RECEIVER, address=sub_url, topic='signal', latest_only=True)
 
 
-os.makedirs("shared_data", exist_ok=True)
-write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
+# os.makedirs("shared_data", exist_ok=True)
+# write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
 
 def normalize_trade_key(signal):
     """
