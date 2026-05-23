@@ -18,13 +18,13 @@ while True:
         if isinstance(profit, dict):
             print("Profit received upon closing the position: ", profit)
             try:
-                mm = MarketMakerOrder(threshold_usd=1, data_open={})
+                mm = MarketMakerOrder(threshold_usd=2, data_open={})
                 result_pnl = mm.run_close()
                 if result_pnl:
+                    # noti to profit
+                    send_message(f"✅ PROFIT FILLED: PnL = {result_pnl:.4f} USDC")
                     time.sleep(30)
                     write_jsonl(path=ORDER_FILE, type="w", data={})   # clear state
-                    # PUB to profit
-                    send_message(f"✅ PROFIT FILLED: PnL = {result_pnl:.4f} USDC")
                 # retry check profit ws
                 else:
                     # PUB to profit

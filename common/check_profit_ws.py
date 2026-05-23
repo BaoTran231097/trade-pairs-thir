@@ -82,27 +82,33 @@ class FutureProfitMonitor():
         ws_url = f"wss://stream.binancefuture.com/stream?streams={stream_names}"
         self.fetch_open_positions()
 
-        async with websockets.connect(ws_url) as ws:
-            print('WebSocket connected!')
-            last_update = 0
-            while True:
-                msg = await ws.recv()
-                data = json.loads(msg)
-                # print(data)
-                stream = data['stream' ]
-                symbol = stream.split('@')[0].upper()
-                price = float(data['data']['p'])
-                self.prices[symbol] = price
+        while True:
+            try:
+                async with websockets.connect(ws_url) as ws:
+                    print('WebSocket connected!')
+                    last_update = 0
+                    while True:
+                        msg = await ws.recv()
+                        data = json.loads(msg)
+                        # print(data)
+                        stream = data['stream' ]
+                        symbol = stream.split('@')[0].upper()
+                        price = float(data['data']['p'])
+                        self.prices[symbol] = price
 
-                # Kiểm tra tổng PNL sau mỗi lần nhận giá
-                if self.calc_total_pnl() > 3:
-                    yield True   # 🔥 EMIT EVENT
+                        # Kiểm tra tổng PNL sau mỗi lần nhận giá
+                        if self.calc_total_pnl() > 5:
+                            yield True   # 🔥 EMIT EVENT
 
-                # Cập nhật lại vị thế mỗi 30s
-                now = time.time()
-                if now - last_update > 25:
-                    self.fetch_open_positions()
-                    last_update = now
+                        # Cập nhật lại vị thế mỗi 30s
+                        now = time.time()
+                        if now - last_update > 25:
+                            self.fetch_open_positions()
+                            last_update = now
+
+            except Exception as e:
+                print(f"WS error {symbol}: {e}")
+                await asyncio.sleep(5)  # retry
 
 # if __name__ == '__main__':
 #     monitor = FutureProfitMonitor(SYMBOLS)
